@@ -1,0 +1,75 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+// Get a free hosted Postgres database in seconds: `npx create-db`
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+}
+
+model User {
+  id        String   @id @default(cuid())
+  email     String   @unique
+  name      String?
+  role      String   @default("Developer") // Admin, Compliance, Developer, HR
+  tasks     Task[]
+  evidence  Evidence[]
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+model Policy {
+  id          String    @id @default(cuid())
+  title       String
+  description String
+  status      String    @default("Draft") // Draft, Active, Archived
+  controls    Control[]
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+}
+
+model Control {
+  id          String   @id @default(cuid())
+  code        String   @unique // e.g., ISO-A.5.1
+  title       String
+  description String
+  frequency   String   @default("Monthly") // Continuous, Daily, Monthly, Annually
+  policyId    String
+  policy      Policy   @relation(fields: [policyId], references: [id])
+  tasks       Task[]
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+}
+
+model Task {
+  id          String     @id @default(cuid())
+  title       String
+  description String
+  status      String     @default("Pending") // Pending, Completed, Failed
+  dueDate     DateTime
+  controlId   String
+  control     Control    @relation(fields: [controlId], references: [id])
+  assigneeId  String?
+  assignee    User?      @relation(fields: [assigneeId], references: [id])
+  evidence    Evidence[]
+  createdAt   DateTime   @default(now())
+  updatedAt   DateTime   @updatedAt
+}
+
+model Evidence {
+  id          String   @id @default(cuid())
+  title       String
+  url         String?
+  type        String   @default("Manual") // Manual, Automated
+  status      String   @default("Valid") // Valid, Invalid, Expired
+  taskId      String
+  task        Task     @relation(fields: [taskId], references: [id])
+  userId      String
+  user        User     @relation(fields: [userId], references: [id])
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+}
